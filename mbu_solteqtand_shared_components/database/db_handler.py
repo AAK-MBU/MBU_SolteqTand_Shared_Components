@@ -193,7 +193,16 @@ class SolteqTandDatabase:
                 ds.rn,
                 ds.DocumentStoreStatusId,
                 p.cpr,
-                CONCAT('\\\\srvapptmt02\\WebDav\\', SUBSTRING(UniqueFilename,0,3),'\\',UniqueFilename) AS fileSourcePath
+                -- Protected documents (Priviledged = 1) live under a
+                -- 'Protected' folder on the same share, in the same
+                -- two-character bucket as the rest. Read from the normal path
+                -- they come back missing, which reads as a deleted document
+                -- rather than a path that was never right.
+                CASE
+                    WHEN ds.Priviledged = 1
+                    THEN CONCAT('\\\\srvapptmt02\\WebDav\\Protected\\', SUBSTRING(UniqueFilename,0,3),'\\',UniqueFilename)
+                    ELSE CONCAT('\\\\srvapptmt02\\WebDav\\', SUBSTRING(UniqueFilename,0,3),'\\',UniqueFilename)
+                END AS fileSourcePath
             FROM [tmtdata_prod].[dbo].[PATIENT] p
             JOIN LatestActiveDocuments ds ON ds.entityId = p.patientId
             WHERE 1=1
